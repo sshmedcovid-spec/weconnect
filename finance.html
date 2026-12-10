@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3C3489">
+<title>การเงิน · CloudConnect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  :root{--p:#534AB7;--pd:#3C3489;--ps:#EEEDFE;--bg:#F4F3FB;--bd:#DDDAF3;--tx:#111827;--mu:#6B7280;--dg:#B91C1C;--ok:#166534}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:'Sarabun','Leelawadee UI','Tahoma',sans-serif;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.5}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 12px calc(30px + env(safe-area-inset-bottom))}
+  .top{position:sticky;top:0;z-index:5;background:var(--pd);color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 16px rgba(60,52,137,.25)}
+  .top b{font-size:15px;font-weight:600;display:block}.top small{font-size:12px;opacity:.85}
+  .top .sp{flex:1}
+  .ib{background:rgba(255,255,255,.16);color:#fff;border:none;border-radius:10px;padding:7px 10px;font-family:inherit;font-size:13px;cursor:pointer}
+  .tabs{display:flex;gap:6px;margin:12px 0 8px}
+  .tab{flex:1;text-align:center;border-radius:12px;padding:9px 2px;font-size:14px;font-weight:600;border:1.5px solid var(--bd);background:#fff;color:var(--mu);cursor:pointer}
+  .tab.on{background:var(--p);border-color:var(--p);color:#fff}
+  .search{width:100%;padding:10px 12px;border:1.5px solid var(--bd);border-radius:12px;font-family:inherit;font-size:15px;background:#fff;margin-bottom:8px}
+  .sync{font-size:12px;color:var(--mu);text-align:right;margin:-2px 2px 8px}
+  .card{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:11px;margin-bottom:10px;display:flex;gap:10px;cursor:pointer}
+  .card.closed{background:#F1F1F4;color:#4B5563}
+  .thumb{width:56px;height:72px;border-radius:8px;background:#F3F4F6 center/cover no-repeat;border:1px solid var(--bd);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mu);text-align:center}
+  .nm{font-size:16.5px;font-weight:700;margin:0}
+  .sub{font-size:13px;color:var(--mu)}
+  .amt{font-size:18px;font-weight:700;margin-top:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+  .chip{font-size:12px;border-radius:7px;padding:1px 8px}
+  .c-p{background:var(--ps);color:var(--pd)}.c-hc{background:#E0F2FE;color:#0369A1}.c-ok{background:#DCFCE7;color:var(--ok)}.c-wait{background:#FEF3C7;color:#92400E}.c-red{background:#FEE2E2;color:#991B1B}.c-line{background:#DCFCE7;color:#15803D}
+  .empty{text-align:center;color:var(--mu);padding:40px 10px}
+  .login{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:20px;margin-top:14px;text-align:center}
+  .emp{width:100%;font-size:26px;letter-spacing:6px;text-align:center;padding:13px;border:1.5px solid var(--bd);border-radius:14px;font-family:inherit;margin-top:12px}
+  .emp::placeholder{letter-spacing:normal;font-size:17px;color:#9CA3AF}
+  .big{width:100%;border:none;border-radius:14px;padding:14px;font-family:inherit;font-size:16px;font-weight:600;margin-top:10px;background:var(--p);color:#fff;cursor:pointer}
+  .big.line{background:#06C755}.big.red{background:#fff;color:var(--dg);border:1.5px solid #FCA5A5}.big.ghost{background:#fff;color:var(--pd);border:1.5px solid var(--bd)}
+  .big:disabled{opacity:.55}
+  .err{color:var(--dg);font-size:14px;margin-top:8px}
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+  .docs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .doc{border:1.5px dashed var(--bd);border-radius:12px;padding:8px;text-align:center;font-size:13px;color:var(--mu)}
+  .doc img{width:100%;height:150px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px;background:#F3F4F6}
+  .doc a{color:var(--pd);font-weight:600;text-decoration:none}
+  .doc.has{border-style:solid;border-color:#C7D2FE}
+  .row2{display:flex;gap:8px;align-items:center;margin-top:12px}
+  .row2 input{flex:1;padding:11px;border:1.5px solid var(--bd);border-radius:12px;font-family:inherit;font-size:17px}
+  .row2 button{width:auto;margin:0;padding:11px 16px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90%}
+  .hidden{display:none!important}
+  .spin{width:30px;height:30px;border:3px solid var(--ps);border-top-color:var(--p);border-radius:50%;margin:30px auto;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div style="font-size:22px">💰</div>
+    <div><b>การเงิน</b><small id="who">CloudConnect · Samitivej Sriracha</small></div>
+    <div class="sp"></div>
+    <button class="ib hidden" id="btnRefresh" onclick="loadList(true)">🔄</button>
+    <button class="ib hidden" id="btnLogout" onclick="logout()">ออก</button>
+  </div>
+
+  <div id="scLogin" class="login hidden">
+    <div style="font-size:46px">🔐</div>
+    <div style="font-size:19px;font-weight:700;margin-top:4px">ใส่รหัสพนักงาน</div>
+    <div style="color:var(--mu);font-size:14px">เฉพาะเจ้าหน้าที่การเงินที่ลงทะเบียนไว้</div>
+    <input class="emp" id="emp" type="text" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="รหัสพนักงาน">
+    <div class="err" id="loginErr"></div>
+    <button class="big" id="btnLogin" onclick="doLogin()">เข้าสู่ระบบ</button>
+    <div style="color:var(--mu);font-size:12px;margin-top:12px">จำเครื่องนี้ไว้ 12 ชั่วโมง · บันทึกการเข้าใช้งานทุกครั้ง</div>
+  </div>
+
+  <div id="scMain" class="hidden">
+    <div class="tabs">
+      <div class="tab on" id="tab_todo" onclick="setTab('todo')">รอดำเนินการ <span id="n_todo"></span></div>
+      <div class="tab" id="tab_today" onclick="setTab('today')">วันนี้ <span id="n_today"></span></div>
+      <div class="tab" id="tab_closed" onclick="setTab('closed')">ปิดบิลแล้ว</div>
+    </div>
+    <input class="search" id="q" type="search" placeholder="🔍 ค้นหาชื่อ, HN…" oninput="render()">
+    <div class="sync" id="sync"></div>
+    <div id="list"><div class="spin"></div></div>
+  </div>
+</div>
+
+<div id="sheetBg" class="sheet-bg hidden" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
+<input type="file" id="filePick" accept="image/*,application/pdf" class="hidden" onchange="onFile(this)">
+
+<script>
+/* ===== ตั้งค่า ===== */
+var API_URL = 'https://script.google.com/macros/s/AKfycbzfHt7sKRZnwH8bB4YnrgW36trY3OLccfP8r1NtH2W_lHN7PNSxxmpjasAzAuyx3IYM/exec';
+
+var SKEY = 'cc_f_session', CKEY = 'cc_f_cache';
+var S = { session: '', staff: null, items: [], tab: 'todo', open: null, pickType: '' };
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
+function lsSet(k, v){ try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch(e){} }
+function toast(m){ var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 3200); }
+function money(v){ var n = parseFloat(v); return isNaN(n) ? '' : '฿' + n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function today(){ var d = new Date(); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
+
+async function api(action, data){
+  var res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action: action, session: S.session, ua: navigator.userAgent }, data || {})) });
+  var j = await res.json();
+  if (j && j.needLogin) { logout(true); throw new Error(j.msg || 'กรุณาเข้าสู่ระบบ'); }
+  return j;
+}
+
+function showLogin(){ $('scLogin').classList.remove('hidden'); $('scMain').classList.add('hidden'); $('btnRefresh').classList.add('hidden'); $('btnLogout').classList.add('hidden'); $('who').textContent = 'CloudConnect · Samitivej Sriracha'; setTimeout(function(){ $('emp').focus(); }, 200); }
+function showMain(){ $('scLogin').classList.add('hidden'); $('scMain').classList.remove('hidden'); $('btnRefresh').classList.remove('hidden'); $('btnLogout').classList.remove('hidden'); if (S.staff) $('who').textContent = S.staff.name + ' (' + S.staff.id + ')'; }
+function logout(silent){ S.session = ''; S.staff = null; lsSet(SKEY, ''); lsSet(CKEY, ''); closeSheet(); if (!silent) toast('ออกจากระบบแล้ว'); showLogin(); }
+
+async function doLogin(){
+  var emp = $('emp').value.trim(), b = $('btnLogin');
+  $('loginErr').textContent = '';
+  if (!emp) { $('loginErr').textContent = 'กรุณาใส่รหัสพนักงาน'; return; }
+  b.disabled = true; b.textContent = 'กำลังตรวจสอบ…';
+  try {
+    var r = await api('m_login', { app: 'finance', emp: emp });
+    if (!r.ok) { $('loginErr').textContent = r.msg || 'เข้าสู่ระบบไม่สำเร็จ'; return; }
+    S.session = r.session; S.staff = r.staff;
+    lsSet(SKEY, JSON.stringify({ session: r.session, staff: r.staff }));
+    $('emp').value = ''; showMain(); loadList(true);
+  } catch(e){ $('loginErr').textContent = 'เชื่อมต่อไม่สำเร็จ: ' + e.message; }
+  finally { b.disabled = false; b.textContent = 'เข้าสู่ระบบ'; }
+}
+
+async function loadList(manual){
+  $('sync').textContent = 'กำลังอัปเดต…';
+  try {
+    var r = await api('f_list');
+    if (!r.ok) { $('sync').textContent = r.msg || 'โหลดไม่สำเร็จ'; return; }
+    S.items = r.items || [];
+    lsSet(CKEY, JSON.stringify({ items: S.items, at: r.at }));
+    $('sync').textContent = 'อัปเดตล่าสุด ' + r.at;
+    render(); if (S.open) { var it = find(S.open); if (it) openSheet(it.row, true); }
+    if (manual === true) toast('อัปเดตแล้ว');
+  } catch(e){ $('sync').textContent = 'ออฟไลน์ — แสดงข้อมูลล่าสุดที่จำไว้'; }
+}
+
+function setTab(t){ S.tab = t; ['todo','today','closed'].forEach(function(k){ $('tab_' + k).classList.toggle('on', k === t); }); render(); }
+function inTab(it, t){
+  if (t === 'todo') return !it.closed;
+  if (t === 'today') return String(it.savedAt).indexOf(today()) === 0;
+  return it.closed;
+}
+function chips(it){
+  var c = '<span class="chip c-p">' + esc(it.payment) + '</span>';
+  if (it.isHC) c += '<span class="chip c-hc">🏠 Home Care</span>';
+  if (!it.slipView) c += '<span class="chip c-wait">ยังไม่มีสลิป</span>';
+  if (it.wantsReceipt) c += it.receiptView ? '<span class="chip c-ok">📝 ใบเสร็จ ✓</span>' : '<span class="chip c-wait">รอใบเสร็จ</span>';
+  if (it.receiptSentAt) c += '<span class="chip c-line">LINE ✓</span>';
+  if (it.closed) c += '<span class="chip c-red">🔴 ปิดบิลแล้ว</span>';
+  return c;
+}
+function render(){
+  $('n_todo').textContent = '(' + S.items.filter(function(x){ return inTab(x, 'todo'); }).length + ')';
+  $('n_today').textContent = '(' + S.items.filter(function(x){ return inTab(x, 'today'); }).length + ')';
+  var q = ($('q').value || '').toUpperCase();
+  var arr = S.items.filter(function(it){ return inTab(it, S.tab) && (!q || [it.name, it.hn, it.payment, it.nurse].join(' ').toUpperCase().indexOf(q) > -1); });
+  if (!arr.length) { $('list').innerHTML = '<div class="empty">' + (S.tab === 'todo' ? '🎉 ไม่มีรายการรอดำเนินการ' : 'ไม่มีรายการ') + '</div>'; return; }
+  $('list').innerHTML = arr.map(function(it){
+    return '<div class="card' + (it.closed ? ' closed' : '') + '" onclick="openSheet(' + it.row + ')">' +
+      '<div class="thumb" style="' + (it.slipImg ? 'background-image:url(\'' + esc(it.slipImg) + '\')' : '') + '">' + (it.slipImg ? '' : 'ไม่มี<br>สลิป') + '</div>' +
+      '<div style="flex:1;min-width:0"><p class="nm">' + esc(it.name) + '</p><div class="sub">HN ' + esc(it.hn) + ' · ' + esc(String(it.savedAt).split(' ')[0]) + '</div>' +
+      '<div class="amt">' + (money(it.amount) || '<span style="font-size:13px;color:var(--mu);font-weight:400">ยังไม่ระบุยอด</span>') + '</div>' +
+      '<div class="chips">' + chips(it) + '</div></div></div>';
+  }).join('');
+}
+function find(row){ return S.items.filter(function(x){ return x.row === row; })[0]; }
+function replaceItem(it){ for (var i = 0; i < S.items.length; i++) if (S.items[i].row === it.row) S.items[i] = it; lsSet(CKEY, JSON.stringify({ items: S.items, at: '' })); render(); openSheet(it.row, true); }
+
+function openSheet(row, keep){
+  var it = find(row); if (!it) return; S.open = row;
+  var doc = function(label, img, view, type){
+    return '<div class="doc' + (view ? ' has' : '') + '">' + (view ? '<a href="' + esc(view) + '" target="_blank" rel="noopener"><img src="' + esc(img) + '" alt="" loading="lazy"></a>' : '<div style="height:150px;display:flex;align-items:center;justify-content:center">ยังไม่มี' + label + '</div>') +
+      '<a href="javascript:void(0)" onclick="pick(\'' + type + '\')">📷 ' + (view ? 'เปลี่ยน' : 'แนบ') + label + '</a></div>';
+  };
+  $('sheet').innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><p class="nm" style="font-size:19px">' + esc(it.name) + '</p><div class="sub">HN ' + esc(it.hn) + ' · บันทึก ' + esc(it.savedAt) + '</div>' +
+    (it.isHC ? '<div class="sub">🏠 Home Care · พยาบาล ' + esc(it.nurse || '-') + '</div>' : '') + '<div class="chips">' + chips(it) + '</div></div>' +
+    '<button class="big ghost" style="width:auto;margin:0;padding:6px 12px" onclick="closeSheet()">✕</button></div>' +
+    '<div class="row2"><input id="amt" inputmode="decimal" placeholder="ยอดค่าบริการ (บาท)" value="' + esc(it.amount) + '"><button class="big" onclick="saveAmt(' + it.row + ')">บันทึกยอด</button></div>' +
+    '<div class="docs">' + doc('สลิป', it.slipImg, it.slipView, 'slip') + doc('ใบเสร็จ', it.receiptImg, it.receiptView, 'receipt') + '</div>' +
+    (it.hasLine && it.receiptView
+      ? '<button class="big line" id="btnSend" onclick="sendReceipt(' + it.row + ')">📤 ส่งใบเสร็จให้คนไข้ทาง LINE' + (it.receiptSentAt ? ' อีกครั้ง' : '') + '</button>' + (it.receiptSentAt ? '<div class="sub" style="text-align:center;margin-top:4px">ส่งล่าสุด ' + esc(it.receiptSentAt) + '</div>' : '')
+      : (it.isHC ? '' : '<div class="sub" style="text-align:center;margin-top:10px">' + (it.hasLine ? 'แนบใบเสร็จก่อน จึงส่งทาง LINE ได้' : 'คนไข้ยังไม่ได้ผูก LINE — ส่งใบเสร็จทาง LINE ไม่ได้') + '</div>')) +
+    (it.closed
+      ? '<button class="big red" onclick="closeBill(' + it.row + ',false)">ยกเลิกปิดบิล</button><div class="sub" style="text-align:center;margin-top:4px">ปิดบิลเมื่อ ' + esc(it.closedAt) + ' · ' + esc(it.closedBy) + '</div>'
+      : '<button class="big" style="background:#991B1B" onclick="closeBill(' + it.row + ',true)">🔴 ปิดบิลแล้ว (ใน HIS)</button>');
+  if (!keep || $('sheetBg').classList.contains('hidden')) $('sheetBg').classList.remove('hidden');
+}
+function closeSheet(){ $('sheetBg').classList.add('hidden'); S.open = null; }
+
+async function call(action, data, okMsg, btn){
+  if (btn) { btn.disabled = true; btn._t = btn.textContent; btn.textContent = 'กำลังบันทึก…'; }
+  try {
+    var r = await api(action, data);
+    if (!r.ok) { toast(r.msg || 'ไม่สำเร็จ'); return; }
+    if (r.item) replaceItem(r.item);
+    toast(okMsg);
+  } catch(e){ toast('เชื่อมต่อไม่สำเร็จ: ' + e.message); }
+  finally { if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = btn._t; } }
+}
+function saveAmt(row){ var it = find(row); call('f_amount', { row: it.row, key: it.key, amount: $('amt').value }, 'บันทึกยอดแล้ว', event.target); }
+function closeBill(row, close){ var it = find(row); if (!close && !confirm('ยกเลิกปิดบิลของ ' + it.name + ' ?')) return; call('f_close', { row: it.row, key: it.key, close: close }, close ? '🔴 ปิดบิลแล้ว' : 'ยกเลิกปิดบิลแล้ว', event.target); }
+function sendReceipt(row){ var it = find(row); if (!confirm('ส่งรูปใบเสร็จให้ ' + it.name + ' ทาง LINE ?')) return; call('f_send_receipt', { row: it.row, key: it.key }, '📤 ส่งใบเสร็จทาง LINE แล้ว', $('btnSend')); }
+
+function pick(type){ S.pickType = type; $('filePick').value = ''; $('filePick').click(); }
+// ย่อรูปก่อนส่ง (ด้านยาวสุด 1600px, JPEG) — PDF ส่งตามเดิม
+function shrink(file){
+  return new Promise(function(resolve, reject){
+    var rd = new FileReader();
+    rd.onerror = function(){ reject(new Error('อ่านไฟล์ไม่ได้')); };
+    if (file.type === 'application/pdf') { rd.onload = function(){ resolve({ b64: String(rd.result).split(',')[1], mime: 'application/pdf', name: file.name || 'receipt.pdf' }); }; rd.readAsDataURL(file); return; }
+    rd.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var m = 1600, w = img.width, h = img.height, k = Math.min(1, m / Math.max(w, h));
+        var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+        resolve({ b64: cv.toDataURL('image/jpeg', 0.85).split(',')[1], mime: 'image/jpeg', name: 'upload.jpg' });
+      };
+      img.onerror = function(){ reject(new Error('ไฟล์รูปไม่ถูกต้อง')); };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+async function onFile(inp){
+  var f = inp.files && inp.files[0]; if (!f || !S.open) return;
+  if (f.size > 15 * 1024 * 1024) { toast('ไฟล์ใหญ่เกิน 15 MB'); return; }
+  var it = find(S.open), type = S.pickType;
+  toast('กำลังอัปโหลด' + (type === 'slip' ? 'สลิป' : 'ใบเสร็จ') + '…');
+  try {
+    var d = await shrink(f);
+    await call('f_upload', { row: it.row, key: it.key, type: type, base64: d.b64, mime: d.mime, name: d.name }, type === 'slip' ? '📋 แนบสลิปแล้ว' : '📝 แนบใบเสร็จแล้ว');
+  } catch(e){ toast(e.message); }
+}
+
+document.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !$('scLogin').classList.contains('hidden')) doLogin(); });
+(function init(){
+  var sv = {}; try { sv = JSON.parse(lsGet(SKEY) || '{}'); } catch(e){}
+  if (!sv.session) { showLogin(); return; }
+  S.session = sv.session; S.staff = sv.staff; showMain();
+  try { var c = JSON.parse(lsGet(CKEY) || '{}'); if (c.items) { S.items = c.items; render(); $('sync').textContent = 'ข้อมูลที่จำไว้ · กำลังอัปเดต…'; } } catch(e){}
+  loadList();
+  setInterval(function(){ if (!document.hidden && $('sheetBg').classList.contains('hidden')) loadList(); }, 60000);
+})();
+</script>
+</body>
+</html>
