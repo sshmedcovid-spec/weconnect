@@ -29,6 +29,7 @@
   .amt{font-size:18px;font-weight:700;margin-top:2px}
   .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
   .chip{font-size:12px;border-radius:7px;padding:1px 8px}
+  .s-amount{background:#FEF3C7;color:#92400E}.s-slip{background:#E0F2FE;color:#075985}.s-receipt{background:#EDE9FE;color:#5B21B6}.s-close{background:#FFE4E6;color:#9F1239}.s-done{background:#E5E7EB;color:#374151}
   .c-p{background:var(--ps);color:var(--pd)}.c-hc{background:#E0F2FE;color:#0369A1}.c-ok{background:#DCFCE7;color:var(--ok)}.c-wait{background:#FEF3C7;color:#92400E}.c-red{background:#FEE2E2;color:#991B1B}.c-line{background:#DCFCE7;color:#15803D}
   .empty{text-align:center;color:var(--mu);padding:40px 10px}
   .login{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:20px;margin-top:14px;text-align:center}
@@ -40,9 +41,10 @@
   .err{color:var(--dg);font-size:14px;margin-top:8px}
   .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
   .sheet{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
-  .docs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-  .doc{border:1.5px dashed var(--bd);border-radius:12px;padding:8px;text-align:center;font-size:13px;color:var(--mu)}
-  .doc img{width:100%;height:150px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px;background:#F3F4F6}
+  .docs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+  .step{font-size:13px;font-weight:700;color:var(--pd);margin:14px 0 0}
+  .doc{border:1.5px dashed var(--bd);border-radius:12px;padding:6px;text-align:center;font-size:12.5px;color:var(--mu)}
+  .doc img{width:100%;height:110px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px;background:#F3F4F6}
   .doc a{color:var(--pd);font-weight:600;text-decoration:none}
   .doc.has{border-style:solid;border-color:#C7D2FE}
   .row2{display:flex;gap:8px;align-items:center;margin-top:12px}
@@ -76,9 +78,10 @@
 
   <div id="scMain" class="hidden">
     <div class="tabs">
-      <div class="tab on" id="tab_todo" onclick="setTab('todo')">รอดำเนินการ <span id="n_todo"></span></div>
-      <div class="tab" id="tab_today" onclick="setTab('today')">วันนี้ <span id="n_today"></span></div>
-      <div class="tab" id="tab_closed" onclick="setTab('closed')">ปิดบิลแล้ว</div>
+      <div class="tab on" id="tab_todo" onclick="setTab('todo')">ต้องทำ <span id="n_todo"></span></div>
+      <div class="tab" id="tab_wait" onclick="setTab('wait')">รอสลิป <span id="n_wait"></span></div>
+      <div class="tab" id="tab_bill" onclick="setTab('bill')">รอปิดบิล <span id="n_bill"></span></div>
+      <div class="tab" id="tab_closed" onclick="setTab('closed')">เสร็จ</div>
     </div>
     <input class="search" id="q" type="search" placeholder="🔍 ค้นหาชื่อ, HN…" oninput="render()">
     <div class="sync" id="sync"></div>
@@ -94,7 +97,7 @@
 var API_URL = 'https://script.google.com/macros/s/AKfycbzfHt7sKRZnwH8bB4YnrgW36trY3OLccfP8r1NtH2W_lHN7PNSxxmpjasAzAuyx3IYM/exec';
 
 var SKEY = 'cc_f_session', CKEY = 'cc_f_cache';
-var S = { session: '', staff: null, items: [], tab: 'todo', open: null, pickType: '' };
+var S = { session: '', staff: null, items: [], tab: 'todo', open: null, pickType: '', openT: '' };
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
@@ -140,33 +143,37 @@ async function loadList(manual){
     $('sync').textContent = 'อัปเดตล่าสุด ' + r.at;
     render(); if (S.open) { var it = find(S.open); if (it) openSheet(it.row, true); }
     if (manual === true) toast('อัปเดตแล้ว');
+    if (S.openT) openByToken();
   } catch(e){ $('sync').textContent = 'ออฟไลน์ — แสดงข้อมูลล่าสุดที่จำไว้'; }
 }
 
-function setTab(t){ S.tab = t; ['todo','today','closed'].forEach(function(k){ $('tab_' + k).classList.toggle('on', k === t); }); render(); }
+var TABS = ['todo','wait','bill','closed'];
+// ต้องทำ = ① รอแจ้งยอด + ③ รอใบเสร็จ · รอสลิป = รอคนไข้โอน · รอปิดบิล = มีใบเสร็จแล้ว · เสร็จ = ปิดบิลแล้ว
+function setTab(t){ S.tab = t; TABS.forEach(function(k){ $('tab_' + k).classList.toggle('on', k === t); }); render(); }
 function inTab(it, t){
-  if (t === 'todo') return !it.closed;
-  if (t === 'today') return String(it.savedAt).indexOf(today()) === 0;
-  return it.closed;
+  if (t === 'todo') return it.stage === 'amount' || it.stage === 'receipt';
+  if (t === 'wait') return it.stage === 'slip';
+  if (t === 'bill') return it.stage === 'close';
+  return it.stage === 'done';
 }
+var STAGE = { amount: '① รอแจ้งยอด', slip: '② รอสลิปคนไข้', receipt: '③ รอใบเสร็จ', close: '④ รอปิดบิล', done: '✔ ปิดบิลแล้ว' };
 function chips(it){
-  var c = '<span class="chip c-p">' + esc(it.payment) + '</span>';
+  var c = '<span class="chip s-' + esc(it.stage) + '">' + (STAGE[it.stage] || '') + '</span>';
+  c += '<span class="chip c-p">' + esc(it.payment === 'unpaid' ? 'ส่งต่อการเงิน' : (it.payment || '-')) + '</span>';
   if (it.isHC) c += '<span class="chip c-hc">🏠 Home Care</span>';
-  if (!it.slipView) c += '<span class="chip c-wait">ยังไม่มีสลิป</span>';
-  if (it.wantsReceipt) c += it.receiptView ? '<span class="chip c-ok">📝 ใบเสร็จ ✓</span>' : '<span class="chip c-wait">รอใบเสร็จ</span>';
-  if (it.receiptSentAt) c += '<span class="chip c-line">LINE ✓</span>';
-  if (it.closed) c += '<span class="chip c-red">🔴 ปิดบิลแล้ว</span>';
+  if (it.notifiedAt) c += '<span class="chip c-line">💬 แจ้งยอดแล้ว</span>';
+  if (it.receiptSentAt) c += '<span class="chip c-line">🧾 ส่งใบเสร็จแล้ว</span>';
+  if (it.wantsReceipt && !it.receiptView) c += '<span class="chip c-wait">ขอใบเสร็จ</span>';
   return c;
 }
 function render(){
-  $('n_todo').textContent = '(' + S.items.filter(function(x){ return inTab(x, 'todo'); }).length + ')';
-  $('n_today').textContent = '(' + S.items.filter(function(x){ return inTab(x, 'today'); }).length + ')';
+  ['todo','wait','bill'].forEach(function(k){ var n = S.items.filter(function(x){ return inTab(x, k); }).length; $('n_' + k).textContent = n ? '(' + n + ')' : ''; });
   var q = ($('q').value || '').toUpperCase();
   var arr = S.items.filter(function(it){ return inTab(it, S.tab) && (!q || [it.name, it.hn, it.payment, it.nurse].join(' ').toUpperCase().indexOf(q) > -1); });
-  if (!arr.length) { $('list').innerHTML = '<div class="empty">' + (S.tab === 'todo' ? '🎉 ไม่มีรายการรอดำเนินการ' : 'ไม่มีรายการ') + '</div>'; return; }
+  if (!arr.length) { $('list').innerHTML = '<div class="empty">' + (S.tab === 'closed' ? 'ไม่มีรายการ' : '🎉 ไม่มีรายการในขั้นตอนนี้') + '</div>'; return; }
   $('list').innerHTML = arr.map(function(it){
     return '<div class="card' + (it.closed ? ' closed' : '') + '" onclick="openSheet(' + it.row + ')">' +
-      '<div class="thumb" style="' + (it.slipImg ? 'background-image:url(\'' + esc(it.slipImg) + '\')' : '') + '">' + (it.slipImg ? '' : 'ไม่มี<br>สลิป') + '</div>' +
+      '<div class="thumb" style="' + (it.slipImg ? 'background-image:url(\'' + esc(it.slipImg) + '\')' : (it.invoiceImg ? 'background-image:url(\'' + esc(it.invoiceImg) + '\')' : '')) + '">' + (it.slipImg || it.invoiceImg ? '' : 'ยังไม่มี<br>เอกสาร') + '</div>' +
       '<div style="flex:1;min-width:0"><p class="nm">' + esc(it.name) + '</p><div class="sub">HN ' + esc(it.hn) + ' · ' + esc(String(it.savedAt).split(' ')[0]) + '</div>' +
       '<div class="amt">' + (money(it.amount) || '<span style="font-size:13px;color:var(--mu);font-weight:400">ยังไม่ระบุยอด</span>') + '</div>' +
       '<div class="chips">' + chips(it) + '</div></div></div>';
@@ -185,11 +192,20 @@ function openSheet(row, keep){
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><p class="nm" style="font-size:19px">' + esc(it.name) + '</p><div class="sub">HN ' + esc(it.hn) + ' · บันทึก ' + esc(it.savedAt) + '</div>' +
     (it.isHC ? '<div class="sub">🏠 Home Care · พยาบาล ' + esc(it.nurse || '-') + '</div>' : '') + '<div class="chips">' + chips(it) + '</div></div>' +
     '<button class="big ghost" style="width:auto;margin:0;padding:6px 12px" onclick="closeSheet()">✕</button></div>' +
-    '<div class="row2"><input id="amt" inputmode="decimal" placeholder="ยอดค่าบริการ (บาท)" value="' + esc(it.amount) + '"><button class="big" onclick="saveAmt(' + it.row + ')">บันทึกยอด</button></div>' +
-    '<div class="docs">' + doc('สลิป', it.slipImg, it.slipView, 'slip') + doc('ใบเสร็จ', it.receiptImg, it.receiptView, 'receipt') + '</div>' +
-    (it.hasLine && it.receiptView
-      ? '<button class="big line" id="btnSend" onclick="sendReceipt(' + it.row + ')">📤 ส่งใบเสร็จให้คนไข้ทาง LINE' + (it.receiptSentAt ? ' อีกครั้ง' : '') + '</button>' + (it.receiptSentAt ? '<div class="sub" style="text-align:center;margin-top:4px">ส่งล่าสุด ' + esc(it.receiptSentAt) + '</div>' : '')
-      : (it.isHC ? '' : '<div class="sub" style="text-align:center;margin-top:10px">' + (it.hasLine ? 'แนบใบเสร็จก่อน จึงส่งทาง LINE ได้' : 'คนไข้ยังไม่ได้ผูก LINE — ส่งใบเสร็จทาง LINE ไม่ได้') + '</div>')) +
+    '<div class="step">① ยอดค่าบริการ + ใบแจ้งยอด</div>' +
+    '<div class="row2" style="margin-top:6px"><input id="amt" inputmode="decimal" placeholder="ยอดค่าบริการ (บาท)" value="' + esc(it.amount) + '"></div>' +
+    '<div class="docs">' + doc('ใบแจ้งยอด', it.invoiceImg, it.invoiceView, 'invoice') + doc('สลิป', it.slipImg, it.slipView, 'slip') + doc('ใบเสร็จ', it.receiptImg, it.receiptView, 'receipt') + '</div>' +
+    (it.isHC
+      ? '<button class="big" onclick="saveAmt(' + it.row + ',false)">💾 บันทึกยอด (พยาบาลเห็นใบแจ้งยอดในระบบ)</button><div class="sub" style="text-align:center;margin-top:4px">🏠 Home Care ยังไม่ส่ง LINE ให้คนไข้</div>'
+      : (it.hasLine
+          ? '<button class="big line" onclick="saveAmt(' + it.row + ',true)">💬 บันทึก + แจ้งยอดคนไข้ทาง LINE</button>' +
+            '<button class="big ghost" onclick="saveAmt(' + it.row + ',false)">บันทึกยอดอย่างเดียว</button>' +
+            (it.notifiedAt ? '<div class="sub" style="text-align:center;margin-top:4px">แจ้งยอดล่าสุด ' + esc(it.notifiedAt) + ' · <a href="javascript:void(0)" onclick="resendBill(' + it.row + ')">ส่งซ้ำ</a></div>' : '')
+          : '<button class="big" onclick="saveAmt(' + it.row + ',false)">บันทึกยอด</button><div class="sub" style="text-align:center;margin-top:4px">คนไข้ยังไม่ได้ผูก LINE — แจ้งยอดทาง LINE ไม่ได้</div>')) +
+    (!it.isHC && it.hasLine
+      ? '<div class="step">③ ใบเสร็จ → ส่งเข้า LINE คนไข้ทันทีเมื่อแนบ</div>' +
+        (it.receiptView ? '<button class="big ghost" id="btnSend" onclick="sendReceipt(' + it.row + ')">🔁 ส่งใบเสร็จซ้ำทาง LINE</button>' + (it.receiptSentAt ? '<div class="sub" style="text-align:center;margin-top:4px">ส่งล่าสุด ' + esc(it.receiptSentAt) + '</div>' : '') : '<div class="sub">แตะ “📷 แนบใบเสร็จ” ด้านบน ระบบจะส่งให้คนไข้อัตโนมัติ</div>')
+      : '') +
     (it.closed
       ? '<button class="big red" onclick="closeBill(' + it.row + ',false)">ยกเลิกปิดบิล</button><div class="sub" style="text-align:center;margin-top:4px">ปิดบิลเมื่อ ' + esc(it.closedAt) + ' · ' + esc(it.closedBy) + '</div>'
       : '<button class="big" style="background:#991B1B" onclick="closeBill(' + it.row + ',true)">🔴 ปิดบิลแล้ว (ใน HIS)</button>');
@@ -203,13 +219,23 @@ async function call(action, data, okMsg, btn){
     var r = await api(action, data);
     if (!r.ok) { toast(r.msg || 'ไม่สำเร็จ'); return; }
     if (r.item) replaceItem(r.item);
-    toast(okMsg);
+    if (r.line && !r.line.skip) toast(r.line.ok ? okMsg + ' · ส่ง LINE คนไข้แล้ว ✅' : '⚠️ บันทึกแล้ว แต่ส่ง LINE ไม่สำเร็จ: ' + (r.line.msg || ''));
+    else toast(okMsg);
   } catch(e){ toast('เชื่อมต่อไม่สำเร็จ: ' + e.message); }
   finally { if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = btn._t; } }
 }
-function saveAmt(row){ var it = find(row); call('f_amount', { row: it.row, key: it.key, amount: $('amt').value }, 'บันทึกยอดแล้ว', event.target); }
+function saveAmt(row, notify){
+  var it = find(row), amt = parseFloat(String($('amt').value).replace(/,/g, ''));
+  if (!(amt > 0)) { toast('กรุณาใส่ยอดค่าบริการ'); return; }
+  if (notify) {
+    if (!it.invoiceView && !confirm('ยังไม่ได้แนบใบแจ้งยอด — ส่งแจ้งยอดโดยไม่มีใบแจ้งยอด?')) return;
+    if (!confirm('ยืนยันแจ้งยอด ' + money(amt) + (it.invoiceView ? ' + ใบแจ้งยอด' : '') + ' ถึง ' + it.name + ' ทาง LINE ?\nส่งแล้วเรียกคืนไม่ได้')) return;
+  }
+  call('f_amount', { row: it.row, key: it.key, amount: amt, notify: !!notify }, notify ? '💬 บันทึกยอดแล้ว' : 'บันทึกยอดแล้ว', event.target);
+}
+function resendBill(row){ var it = find(row); if (!confirm('ส่งแจ้งยอดเดิมให้ ' + it.name + ' อีกครั้ง?')) return; call('f_send_bill', { row: it.row, key: it.key }, '🔁 ส่งแจ้งยอดซ้ำแล้ว'); }
 function closeBill(row, close){ var it = find(row); if (!close && !confirm('ยกเลิกปิดบิลของ ' + it.name + ' ?')) return; call('f_close', { row: it.row, key: it.key, close: close }, close ? '🔴 ปิดบิลแล้ว' : 'ยกเลิกปิดบิลแล้ว', event.target); }
-function sendReceipt(row){ var it = find(row); if (!confirm('ส่งรูปใบเสร็จให้ ' + it.name + ' ทาง LINE ?')) return; call('f_send_receipt', { row: it.row, key: it.key }, '📤 ส่งใบเสร็จทาง LINE แล้ว', $('btnSend')); }
+function sendReceipt(row){ var it = find(row); if (!confirm('ส่งใบเสร็จให้ ' + it.name + ' ทาง LINE อีกครั้ง?')) return; call('f_send_receipt', { row: it.row, key: it.key }, '📤 ส่งใบเสร็จทาง LINE แล้ว', $('btnSend')); }
 
 function pick(type){ S.pickType = type; $('filePick').value = ''; $('filePick').click(); }
 // ย่อรูปก่อนส่ง (ด้านยาวสุด 1600px, JPEG) — PDF ส่งตามเดิม
@@ -236,15 +262,29 @@ async function onFile(inp){
   var f = inp.files && inp.files[0]; if (!f || !S.open) return;
   if (f.size > 15 * 1024 * 1024) { toast('ไฟล์ใหญ่เกิน 15 MB'); return; }
   var it = find(S.open), type = S.pickType;
-  toast('กำลังอัปโหลด' + (type === 'slip' ? 'สลิป' : 'ใบเสร็จ') + '…');
+  var LB = { slip: 'สลิป', receipt: 'ใบเสร็จ', invoice: 'ใบแจ้งยอด' };
+  if (type === 'receipt' && !it.isHC && it.hasLine && !confirm('แนบใบเสร็จแล้วระบบจะส่งเข้า LINE ' + it.name + ' ทันที — ดำเนินการต่อ?')) return;
+  toast('กำลังอัปโหลด' + LB[type] + '…');
   try {
     var d = await shrink(f);
-    await call('f_upload', { row: it.row, key: it.key, type: type, base64: d.b64, mime: d.mime, name: d.name }, type === 'slip' ? '📋 แนบสลิปแล้ว' : '📝 แนบใบเสร็จแล้ว');
+    await call('f_upload', { row: it.row, key: it.key, type: type, base64: d.b64, mime: d.mime, name: d.name }, '📎 แนบ' + LB[type] + 'แล้ว');
   } catch(e){ toast(e.message); }
+}
+
+// เปิดจาก QR บนใบนำส่ง / ลิงก์ในข้อความ LINE (?t=…)
+async function openByToken(){
+  var t = S.openT; S.openT = '';
+  try {
+    var r = await api('f_case', { t: t });
+    if (!r.ok) { toast(r.msg || 'ไม่พบเคส'); return; }
+    if (!find(r.item.row)) S.items.unshift(r.item);
+    render(); openSheet(r.item.row);
+  } catch(e){}
 }
 
 document.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !$('scLogin').classList.contains('hidden')) doLogin(); });
 (function init(){
+  S.openT = (new URLSearchParams(location.search).get('t') || '').replace(/[^0-9a-fA-F]/g, '');
   var sv = {}; try { sv = JSON.parse(lsGet(SKEY) || '{}'); } catch(e){}
   if (!sv.session) { showLogin(); return; }
   S.session = sv.session; S.staff = sv.staff; showMain();
