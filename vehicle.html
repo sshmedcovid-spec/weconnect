@@ -100,6 +100,7 @@ if (API_URL.indexOf('https://script.google.com/') !== 0) setTimeout(function(){ 
 
 var SKEY = 'cc_v_session', CKEY = 'cc_v_cache';
 var S = { session: '', staff: null, pending: [], done: [], tab: 'p', confirmRow: null, openT: '' };
+function srchHit(t,q){ t=String(t||'').toUpperCase(); q=String(q||'').toUpperCase().trim(); if(!q||t.indexOf(q)>-1) return true; var qs=q.replace(/[-\s]/g,''); return !qs||t.replace(/[-\s]/g,'').indexOf(qs)>-1; }   // v9.2: HN มี/ไม่มีขีดคั่นก็ค้นเจอ
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
@@ -158,7 +159,7 @@ function render(){
   $('nD').textContent = S.done.length ? '(' + S.done.length + ')' : '';
   var q = ($('q').value || '').toUpperCase();
   var arr = (S.tab === 'p' ? S.pending : S.done).filter(function(it){
-    return !q || [it.name, it.recipient, it.hn, it.address, it.phone].join(' ').toUpperCase().indexOf(q) > -1;
+    return !q || srchHit([it.name, it.recipient, it.hn, it.address, it.phone].join(' '), q);
   });
   if (!arr.length) { $('list').innerHTML = '<div class="empty">' + (S.tab === 'p' ? '🎉 ไม่มีเคสรอจัดส่ง' : 'ยังไม่มีเคสที่ส่งแล้วใน 30 วัน') + '</div>'; return; }
   $('list').innerHTML = arr.map(function(it){

@@ -129,6 +129,7 @@ function isNew(it){ return !!(it && it.hasInvoice && it.invId && !it.hasSlip && 
 function markSeen(it){ if (!it || !it.invId || SEEN[it.invId]) return; SEEN[it.invId] = Date.now(); var k = Object.keys(SEEN); if (k.length > 600) k.sort(function(a, b){ return SEEN[a] - SEEN[b]; }).slice(0, k.length - 600).forEach(function(x){ delete SEEN[x]; }); lsSet(VKEY, JSON.stringify(SEEN)); render(); }
 var PAYS = [['โอนชำระ','🏦 โอนชำระ'],['Smart OPD','📱 Smart OPD'],['WELL','💳 WELL'],['unpaid','💰 ส่งต่อการเงิน']];
 var S = { session: '', staff: null, items: [], tab: 'open', open: null, edit: null, pay: '' };
+function srchHit(t,q){ t=String(t||'').toUpperCase(); q=String(q||'').toUpperCase().trim(); if(!q||t.indexOf(q)>-1) return true; var qs=q.replace(/[-\s]/g,''); return !qs||t.replace(/[-\s]/g,'').indexOf(qs)>-1; }   // v9.2: HN มี/ไม่มีขีดคั่นก็ค้นเจอ
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
@@ -208,7 +209,7 @@ function render(){
   ['open','inv'].forEach(function(k){ var n = S.items.filter(function(x){ return inTab(x, k); }).length; $('n_' + k).textContent = n ? '(' + n + ')' : ''; });
   var nn = S.items.filter(isNew).length; $('n_new').innerHTML = nn ? '<span class="nb">' + nn + ' ใหม่</span>' : '';
   var q = ($('q').value || '').toUpperCase();
-  var arr = S.items.filter(function(it){ return inTab(it, S.tab) && (!q || [it.name, it.hn, it.nurse, it.phone].join(' ').toUpperCase().indexOf(q) > -1); });
+  var arr = S.items.filter(function(it){ return inTab(it, S.tab) && (!q || srchHit([it.name, it.hn, it.nurse, it.phone].join(' '), q)); });
   if (!arr.length) { $('list').innerHTML = '<div class="empty">ไม่มีรายการ</div>'; return; }
   $('list').innerHTML = arr.map(function(it){
     return '<div class="card' + (it.stage === 'done' ? ' done' : (isNew(it) ? ' new' : (it.hasInvoice ? ' inv' : ''))) + '" onclick="openCase(' + it.row + ')">' +
