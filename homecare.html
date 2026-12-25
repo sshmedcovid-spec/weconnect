@@ -25,11 +25,14 @@
   .card{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:12px;margin-bottom:10px;cursor:pointer}
   .card.done{background:#F6F8FB;color:#475569}
   .card.inv{border-color:#86EFAC;box-shadow:0 0 0 2px #DCFCE7}
+  .card.new{border-color:#F87171;box-shadow:0 0 0 2px #FEE2E2}
+  .nb{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:#EF4444;color:#fff;font-size:11px;line-height:18px;margin-left:2px}
+  .tab.on .nb{background:#fff;color:#DC2626}
   .nm{font-size:16.5px;font-weight:700;margin:0}
   .sub{font-size:13px;color:var(--mu)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .chip{font-family:'Nunito','Sarabun',sans-serif;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;border:1px solid #CFE3FA;background:#EEF6FF;color:#2F7DD1}
-  .c-ok{background:#EFFBF1;border-color:#BFE8C8;color:#2E9A4B}.c-wait{background:#FFF6EC;border-color:#F7D3AE;color:#E07B1F}.c-mu{background:#F6F8FB;border-color:#E1E7EF;color:#6B7A8C}
+  .c-ok{background:#EFFBF1;border-color:#BFE8C8;color:#2E9A4B}.c-wait{background:#FFF6EC;border-color:#F7D3AE;color:#E07B1F}.c-mu{background:#F6F8FB;border-color:#E1E7EF;color:#6B7A8C}.c-new{background:#FEF2F2;border-color:#FCA5A5;color:#DC2626}
   .empty{text-align:center;color:var(--mu);padding:40px 10px}
   .login{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:20px;margin-top:14px;text-align:center}
   .loginlogo{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:6px}.loginlogo img{width:64px;height:64px}.loginlogo b{font-size:15px;color:#0B72D9}
@@ -97,7 +100,7 @@
   <div id="scMain" class="hidden">
     <div class="tabs">
       <div class="tab on" id="tab_open" onclick="setTab('open')">ดำเนินการ <span id="n_open"></span></div>
-      <div class="tab" id="tab_inv" onclick="setTab('inv')">📄 ใบแจ้งยอด <span id="n_inv"></span></div>
+      <div class="tab" id="tab_inv" onclick="setTab('inv')">📄 ใบแจ้งยอด <span id="n_inv"></span><span id="n_new"></span></div>
       <div class="tab" id="tab_done" onclick="setTab('done')">เสร็จแล้ว</div>
     </div>
     <input class="search" id="q" type="search" placeholder="🔍 ค้นหาชื่อ, HN, พยาบาล…" oninput="render()">
@@ -117,7 +120,13 @@
 var API_URL = 'https://script.google.com/macros/s/AKfycbx8-BdjhqZpKhpNjHNUitwCPSeiGm3T7VdT0843h2sKi7Z941FD10IdagDy4LYzHOM/exec';
 if (API_URL.indexOf('https://script.google.com/') !== 0) setTimeout(function(){ alert('ยังไม่ได้ตั้งค่า API_URL ในไฟล์นี้ — แจ้งผู้ดูแลระบบ'); }, 300);
 
-var SKEY = 'cc_h_session', CKEY = 'cc_h_cache', NKEY = 'cc_h_nurse';
+var SKEY = 'cc_h_session', CKEY = 'cc_h_cache', NKEY = 'cc_h_nurse', VKEY = 'cc_h_seen';
+/* v9.1 — ใบแจ้งยอดใหม่ = มีใบแจ้งยอด · ยังไม่ส่งสลิป · ยังไม่เคยกดเปิดดูในเครื่องนี้ */
+var SEEN = {}; try { SEEN = JSON.parse(lsGet(VKEY) || '{}') || {}; } catch(e){ SEEN = {}; }
+var LINK_T = (new URLSearchParams(location.search).get('t') || '').trim();
+var _prevNew = null;
+function isNew(it){ return !!(it && it.hasInvoice && it.invId && !it.hasSlip && it.stage !== 'done' && !SEEN[it.invId]); }
+function markSeen(it){ if (!it || !it.invId || SEEN[it.invId]) return; SEEN[it.invId] = Date.now(); var k = Object.keys(SEEN); if (k.length > 600) k.sort(function(a, b){ return SEEN[a] - SEEN[b]; }).slice(0, k.length - 600).forEach(function(x){ delete SEEN[x]; }); lsSet(VKEY, JSON.stringify(SEEN)); render(); }
 var PAYS = [['โอนชำระ','🏦 โอนชำระ'],['Smart OPD','📱 Smart OPD'],['WELL','💳 WELL'],['unpaid','💰 ส่งต่อการเงิน']];
 var S = { session: '', staff: null, items: [], tab: 'open', open: null, edit: null, pay: '' };
 function $(id){ return document.getElementById(id); }
@@ -135,7 +144,7 @@ async function api(action, data){
   if (j && j.needLogin) { logout(true); throw new Error(j.msg || 'กรุณาเข้าสู่ระบบ'); }
   return j;
 }
-function showLogin(){ $('scLogin').classList.remove('hidden'); $('scMain').classList.add('hidden'); ['btnRefresh','btnLogout','fab'].forEach(function(i){ $(i).classList.add('hidden'); }); $('who').textContent = 'WeConnect · Samitivej Sriracha'; setTimeout(function(){ $('emp').focus(); }, 100); }
+function showLogin(){ $('scLogin').classList.remove('hidden'); $('scMain').classList.add('hidden'); ['btnRefresh','btnLogout','fab'].forEach(function(i){ $(i).classList.add('hidden'); }); $('who').textContent = 'WeConnect · Samitivej Sriracha'; if (LINK_T) $('loginErr').innerHTML = '<span style="color:#0369A1">🔗 ใส่รหัสพนักงาน แล้วระบบจะเปิดเคสจากลิงก์ให้</span>'; setTimeout(function(){ $('emp').focus(); }, 100); }
 function showMain(){ $('scLogin').classList.add('hidden'); $('scMain').classList.remove('hidden'); ['btnRefresh','btnLogout','fab'].forEach(function(i){ $(i).classList.remove('hidden'); }); if (S.staff) $('who').textContent = S.staff.name + ' · WeConnect'; }
 function logout(silent){ S.session = ''; S.staff = null; lsSet(SKEY, ''); lsSet(CKEY, ''); closeSheet(); if (!silent) toast('ออกจากระบบแล้ว'); showLogin(); }
 
@@ -149,7 +158,7 @@ async function doLogin(){
     if (!r.ok) { $('loginErr').textContent = r.msg || 'เข้าสู่ระบบไม่สำเร็จ'; return; }
     S.session = r.session; S.staff = r.staff;
     lsSet(SKEY, JSON.stringify({ session: r.session, staff: r.staff }));
-    $('emp').value = ''; showMain(); loadList(true);
+    $('emp').value = ''; showMain(); loadList(true).then(openLinkCase);
   } catch(e){ $('loginErr').textContent = 'เชื่อมต่อไม่สำเร็จ: ' + e.message; }
   finally { b.disabled = false; b.textContent = 'เข้าสู่ระบบ'; }
 }
@@ -163,8 +172,25 @@ async function loadList(manual){
     $('sync').textContent = 'อัปเดตล่าสุด ' + r.at;
     render();
     if (S.open) { var it = find(S.open); if (it && $('sheetBg').classList.contains('hidden') === false && !S.edit) openCase(it.row, true); }
-    if (manual === true) toast('อัปเดตแล้ว');
+    var nNew = S.items.filter(isNew).length;
+    if (_prevNew !== null && nNew > _prevNew) toast('📄 มีใบแจ้งยอดใหม่จากการเงิน ' + (nNew - _prevNew) + ' รายการ');
+    else if (manual === true) toast('อัปเดตแล้ว');
+    _prevNew = nNew;
   } catch(e){ $('sync').textContent = 'ออฟไลน์ — แสดงข้อมูลล่าสุดที่จำไว้'; }
+}
+/* v9.1 — เปิดจากลิงก์ใน LINE กลาง Home Care (homecare.html?t=…) */
+async function openLinkCase(){
+  if (!LINK_T || !S.session) return;
+  var t = LINK_T; LINK_T = '';
+  try { history.replaceState(null, '', location.pathname); } catch(e){}
+  try {
+    var r = await api('h_case', { t: t });
+    if (!r.ok) { toast(r.msg || 'เปิดเคสไม่สำเร็จ'); return; }
+    var i = S.items.findIndex(function(x){ return x.row === r.item.row; });
+    if (i > -1) S.items[i] = r.item; else S.items.unshift(r.item);
+    setTab(r.item.stage === 'done' ? 'done' : (r.item.hasInvoice ? 'inv' : 'open'));
+    openCase(r.item.row);
+  } catch(e){ toast('เชื่อมต่อไม่สำเร็จ: ' + e.message); }
 }
 function find(row){ return S.items.filter(function(x){ return x.row === row; })[0]; }
 function setTab(t){ S.tab = t; ['open','inv','done'].forEach(function(k){ $('tab_' + k).classList.toggle('on', k === t); }); render(); }
@@ -172,6 +198,7 @@ function inTab(it, t){ if (t === 'done') return it.stage === 'done'; if (t === '
 function chips(it){
   var c = '<span class="chip">' + esc(payLabel(it.payment)) + '</span>';
   if (it.stage === 'done') c += '<span class="chip c-ok">✔ ออกใบเสร็จแล้ว</span>';
+  else if (isNew(it)) c += '<span class="chip c-new">🆕 ใบแจ้งยอดใหม่</span>';
   else if (it.hasInvoice) c += '<span class="chip c-ok">📄 ใบแจ้งยอดมาแล้ว</span>';
   else c += '<span class="chip c-wait">⏳ รอการเงินแจ้งยอด</span>';
   if (it.hasSlip) c += '<span class="chip c-mu">📋 ส่งสลิปแล้ว</span>';
@@ -179,11 +206,12 @@ function chips(it){
 }
 function render(){
   ['open','inv'].forEach(function(k){ var n = S.items.filter(function(x){ return inTab(x, k); }).length; $('n_' + k).textContent = n ? '(' + n + ')' : ''; });
+  var nn = S.items.filter(isNew).length; $('n_new').innerHTML = nn ? '<span class="nb">' + nn + ' ใหม่</span>' : '';
   var q = ($('q').value || '').toUpperCase();
   var arr = S.items.filter(function(it){ return inTab(it, S.tab) && (!q || [it.name, it.hn, it.nurse, it.phone].join(' ').toUpperCase().indexOf(q) > -1); });
   if (!arr.length) { $('list').innerHTML = '<div class="empty">ไม่มีรายการ</div>'; return; }
   $('list').innerHTML = arr.map(function(it){
-    return '<div class="card' + (it.stage === 'done' ? ' done' : (it.hasInvoice ? ' inv' : '')) + '" onclick="openCase(' + it.row + ')">' +
+    return '<div class="card' + (it.stage === 'done' ? ' done' : (isNew(it) ? ' new' : (it.hasInvoice ? ' inv' : ''))) + '" onclick="openCase(' + it.row + ')">' +
       '<p class="nm">' + esc(it.name) + '</p><div class="sub">HN ' + esc(it.hn) + ' · ' + esc(String(it.savedAt).split(' ')[0]) + ' · พยาบาล ' + esc(it.nurse || '-') + '</div>' +
       (it.amount ? '<div style="font-weight:700;margin-top:2px">' + money(it.amount) + '</div>' : '') +
       '<div class="chips">' + chips(it) + '</div></div>';
@@ -279,6 +307,7 @@ async function viewFile(type, title){
   $('vBody').innerHTML = '<div class="vmsg">⏳ กำลังโหลดไฟล์…</div>'; $('viewer').classList.remove('hidden');
   try {
     var r = await api('h_file', { row: it.row, key: it.key, type: type });
+    if (r.ok && type === 'invoice') markSeen(it);
     if (!r.ok) { $('vBody').innerHTML = '<div class="vmsg">⚠️ เปิดไฟล์ไม่ได้<br>' + esc(r.msg || '') + '</div>'; return; }
     var bin = atob(r.b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
     if (_vUrl) URL.revokeObjectURL(_vUrl);
@@ -331,7 +360,7 @@ document.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !$('s
   if (!sv.session) { showLogin(); return; }
   S.session = sv.session; S.staff = sv.staff; showMain();
   try { var c = JSON.parse(lsGet(CKEY) || '{}'); if (c.items) { S.items = c.items; render(); $('sync').textContent = 'ข้อมูลที่จำไว้ · กำลังอัปเดต…'; } } catch(e){}
-  loadList();
+  loadList().then(openLinkCase);
   setInterval(function(){ if (!document.hidden && $('sheetBg').classList.contains('hidden') && $('viewer').classList.contains('hidden')) loadList(); }, 60000);
 })();
 </script>

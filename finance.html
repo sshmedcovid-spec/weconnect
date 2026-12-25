@@ -217,6 +217,7 @@ async function call(action, data, okMsg, btn){
     if (!r.ok) { toast(r.msg || 'ไม่สำเร็จ'); return; }
     if (r.item) replaceItem(r.item);
     if (r.line && !r.line.skip) toast(r.line.ok ? okMsg + ' · ส่ง LINE คนไข้แล้ว ✅' : '⚠️ บันทึกแล้ว แต่ส่ง LINE ไม่สำเร็จ: ' + (r.line.msg || ''));
+    else if (r.hcLine && !r.hcLine.skip) toast(r.hcLine.ok ? okMsg + ' · แจ้ง LINE Home Care แล้ว ✅' : '⚠️ บันทึกแล้ว แต่แจ้ง LINE Home Care ไม่สำเร็จ: ' + (r.hcLine.msg || ''));
     else toast(okMsg);
   } catch(e){ toast('เชื่อมต่อไม่สำเร็จ: ' + e.message); }
   finally { if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = btn._t; } }
