@@ -84,7 +84,6 @@
     <div class="tabs">
       <div class="tab on" id="tab_todo" onclick="setTab('todo')">ต้องทำ <span id="n_todo"></span></div>
       <div class="tab" id="tab_wait" onclick="setTab('wait')">รอสลิป <span id="n_wait"></span></div>
-      <div class="tab" id="tab_bill" onclick="setTab('bill')">รอปิดบิล <span id="n_bill"></span></div>
       <div class="tab" id="tab_closed" onclick="setTab('closed')">เสร็จ</div>
     </div>
     <input class="search" id="q" type="search" placeholder="🔍 ค้นหาชื่อ, HN…" oninput="render()">
@@ -153,16 +152,15 @@ async function loadList(manual){
   } catch(e){ $('sync').textContent = 'ออฟไลน์ — แสดงข้อมูลล่าสุดที่จำไว้'; }
 }
 
-var TABS = ['todo','wait','bill','closed'];
+var TABS = ['todo','wait','closed'];   // v9: ออกใบเสร็จ = เสร็จ (ไม่มีปิดบิล)
 // ต้องทำ = ① รอแจ้งยอด + ③ รอใบเสร็จ · รอสลิป = รอคนไข้โอน · รอปิดบิล = มีใบเสร็จแล้ว · เสร็จ = ปิดบิลแล้ว
 function setTab(t){ S.tab = t; TABS.forEach(function(k){ $('tab_' + k).classList.toggle('on', k === t); }); render(); }
 function inTab(it, t){
   if (t === 'todo') return it.stage === 'amount' || it.stage === 'receipt';
   if (t === 'wait') return it.stage === 'slip';
-  if (t === 'bill') return it.stage === 'close';
   return it.stage === 'done';
 }
-var STAGE = { amount: '① รอแจ้งยอด', slip: '② รอสลิปคนไข้', receipt: '③ รอใบเสร็จ', close: '④ รอปิดบิล', done: '✔ ปิดบิลแล้ว' };
+var STAGE = { amount: '① รอแจ้งยอด', slip: '② รอสลิปคนไข้', receipt: '③ รอใบเสร็จ', done: '✔ ออกใบเสร็จแล้ว' };
 function chips(it){
   var c = '<span class="chip s-' + esc(it.stage) + '">' + (STAGE[it.stage] || '') + '</span>';
   c += '<span class="chip c-p">' + esc(it.payment === 'unpaid' ? 'ส่งต่อการเงิน' : (it.payment || '-')) + '</span>';
@@ -173,7 +171,7 @@ function chips(it){
   return c;
 }
 function render(){
-  ['todo','wait','bill'].forEach(function(k){ var n = S.items.filter(function(x){ return inTab(x, k); }).length; $('n_' + k).textContent = n ? '(' + n + ')' : ''; });
+  ['todo','wait'].forEach(function(k){ var n = S.items.filter(function(x){ return inTab(x, k); }).length; $('n_' + k).textContent = n ? '(' + n + ')' : ''; });
   var q = ($('q').value || '').toUpperCase();
   var arr = S.items.filter(function(it){ return inTab(it, S.tab) && (!q || [it.name, it.hn, it.payment, it.nurse].join(' ').toUpperCase().indexOf(q) > -1); });
   if (!arr.length) { $('list').innerHTML = '<div class="empty">' + (S.tab === 'closed' ? 'ไม่มีรายการ' : '🎉 ไม่มีรายการในขั้นตอนนี้') + '</div>'; return; }
@@ -201,20 +199,13 @@ function openSheet(row, keep){
     '<div class="step">① ยอดค่าบริการ + ใบแจ้งยอด</div>' +
     '<div class="row2" style="margin-top:6px"><input id="amt" inputmode="decimal" placeholder="ยอดค่าบริการ (บาท)" value="' + esc(it.amount) + '"></div>' +
     '<div class="docs">' + doc('ใบแจ้งยอด', it.invoiceImg, it.invoiceView, 'invoice') + doc('สลิป', it.slipImg, it.slipView, 'slip') + doc('ใบเสร็จ', it.receiptImg, it.receiptView, 'receipt') + '</div>' +
-    (it.isHC
-      ? '<button class="big" onclick="saveAmt(' + it.row + ',false)">💾 บันทึกยอด (พยาบาลเห็นใบแจ้งยอดในระบบ)</button><div class="sub" style="text-align:center;margin-top:4px">🏠 Home Care ยังไม่ส่ง LINE ให้คนไข้</div>'
-      : (it.hasLine
-          ? '<button class="big line" onclick="saveAmt(' + it.row + ',true)">💬 บันทึก + แจ้งยอดคนไข้ทาง LINE</button>' +
-            '<button class="big ghost" onclick="saveAmt(' + it.row + ',false)">บันทึกยอดอย่างเดียว</button>' +
-            (it.notifiedAt ? '<div class="sub" style="text-align:center;margin-top:4px">แจ้งยอดล่าสุด ' + esc(it.notifiedAt) + ' · <a href="javascript:void(0)" onclick="resendBill(' + it.row + ')">ส่งซ้ำ</a></div>' : '')
-          : '<button class="big" onclick="saveAmt(' + it.row + ',false)">บันทึกยอด</button><div class="sub" style="text-align:center;margin-top:4px">คนไข้ยังไม่ได้ผูก LINE — แจ้งยอดทาง LINE ไม่ได้</div>')) +
+    '<button class="big" onclick="saveAmt(' + it.row + ',' + (!it.isHC && it.hasLine ? 'true' : 'false') + ')">💾 บันทึก</button>' +
+    '<div class="sub" style="text-align:center;margin-top:4px">' + (it.isHC ? '🏠 Home Care — พยาบาลเปิดดูใบแจ้งยอดได้ในระบบ' : (it.hasLine ? 'บันทึกแล้วส่งยอด + ใบแจ้งยอดเข้า LINE คนไข้ทันที' + (it.notifiedAt ? ' · ส่งล่าสุด ' + esc(it.notifiedAt) : '') : 'คนไข้ยังไม่ได้ผูก LINE — บันทึกยอดอย่างเดียว')) + '</div>' +
     (!it.isHC && it.hasLine
       ? '<div class="step">③ ใบเสร็จ → ส่งเข้า LINE คนไข้ทันทีเมื่อแนบ</div>' +
         (it.receiptView ? '<button class="big ghost" id="btnSend" onclick="sendReceipt(' + it.row + ')">🔁 ส่งใบเสร็จซ้ำทาง LINE</button>' + (it.receiptSentAt ? '<div class="sub" style="text-align:center;margin-top:4px">ส่งล่าสุด ' + esc(it.receiptSentAt) + '</div>' : '') : '<div class="sub">แตะ “📷 แนบใบเสร็จ” ด้านบน ระบบจะส่งให้คนไข้อัตโนมัติ</div>')
       : '') +
-    (it.closed
-      ? '<button class="big red" onclick="closeBill(' + it.row + ',false)">ยกเลิกปิดบิล</button><div class="sub" style="text-align:center;margin-top:4px">ปิดบิลเมื่อ ' + esc(it.closedAt) + ' · ' + esc(it.closedBy) + '</div>'
-      : '<button class="big" style="background:#991B1B" onclick="closeBill(' + it.row + ',true)">🔴 ปิดบิลแล้ว (ใน HIS)</button>');
+    '';
   if (!keep || $('sheetBg').classList.contains('hidden')) $('sheetBg').classList.remove('hidden');
 }
 function closeSheet(){ $('sheetBg').classList.add('hidden'); S.open = null; }
@@ -235,7 +226,7 @@ function saveAmt(row, notify){
   if (!(amt > 0)) { toast('กรุณาใส่ยอดค่าบริการ'); return; }
   if (notify) {
     if (!it.invoiceView && !confirm('ยังไม่ได้แนบใบแจ้งยอด — ส่งแจ้งยอดโดยไม่มีใบแจ้งยอด?')) return;
-    if (!confirm('ยืนยันแจ้งยอด ' + money(amt) + (it.invoiceView ? ' + ใบแจ้งยอด' : '') + ' ถึง ' + it.name + ' ทาง LINE ?\nส่งแล้วเรียกคืนไม่ได้')) return;
+    if (!confirm('บันทึกยอด ' + money(amt) + (it.invoiceView ? ' + ใบแจ้งยอด' : '') + ' ถึง ' + it.name + ' ทาง LINE ?\nส่งแล้วเรียกคืนไม่ได้')) return;
   }
   call('f_amount', { row: it.row, key: it.key, amount: amt, notify: !!notify }, notify ? '💬 บันทึกยอดแล้ว' : 'บันทึกยอดแล้ว', event.target);
 }
